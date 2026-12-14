@@ -19,6 +19,7 @@ netlify.toml    ← publica la carpeta web/
    Al final muestra una tabla con `codigo_de_acceso`: **cópialo** (son 64 caracteres).
    Si lo pierdes, vuelve a ejecutar solo la última línea del script:
    `select value from public.app_config where key = 'access_code';`
+   Después ejecuta del mismo modo `supabase/migracion_zonas.sql` (zonas, dirección, teléfono).
 3. **Project Settings → API**: copia la **Project URL** y la clave **anon public**
    y pégalas en `web/config.js`. (Nunca uses la clave `service_role`.)
 
@@ -43,9 +44,10 @@ https://TU-SITIO.netlify.app/#k=EL_CODIGO_DE_ACCESO
 
 ## 4. Uso
 
-- Registra niños (nombre, ID automático, zona).
-- **🏷️ Imprimir etiquetas**: imprime la lista que estás viendo (filtra por zona o pendientes). Etiqueta de 70 × 38 mm.
-  Las etiquetas llevan solo el ID del niño, **no** el código: quien encuentre una etiqueta no puede ver la lista.
+- Crea las zonas y su color en **Zonas y colores**.
+- Registra niños solo con el teclado: nombre → zona (número, letras o ↑↓) → dirección → teléfono; **Enter** avanza y guarda. **Esc** limpia.
+- **🏷️ Imprimir etiquetas**: imprime la lista que estás viendo. Etiqueta de 92 × 50 mm con QR, nombre, ID, zona y color, dirección y teléfono.
+  Las etiquetas **no** llevan el código de acceso, pero sí dirección y teléfono: cuídalas.
 - Con la cámara del celular escanea el QR → ficha del niño → **Confirmar entrega** o **Volver a la lista**.
   (Solo funciona en celulares que ya abrieron el enlace familiar.)
 - También se confirma a mano con **✔ Entregar** en la lista.

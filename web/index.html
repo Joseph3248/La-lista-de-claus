@@ -6,81 +6,135 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Lista de Claus – Entrega de regalos</title>
 <style>
-  :root { --red:#c0392b; --green:#1e8449; --bg:#fdf6ec; --card:#fff; --line:#e6dccb; --text:#2c2c2c; }
+  :root { --red:#b83227; --green:#16794a; --bg:#f5f5f4; --card:#fff; --line:#e7e5e4; --text:#1c1917; --mute:#78716c; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--text); }
-  header { background:var(--red); color:#fff; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
-  header h1 { margin:0; font-size:1.6rem; }
-  header p { margin:4px 0 0; opacity:.9; }
-  header button { background:rgba(255,255,255,.2); }
-  main { max-width:1000px; margin:20px auto; padding:0 16px 40px; display:grid; gap:20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
-  h2 { margin:0 0 12px; font-size:1.1rem; }
-  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  label { display:flex; flex-direction:column; font-size:.85rem; gap:4px; font-weight:600; }
-  input, select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:15px/1.45 system-ui,"Segoe UI",Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--card); border-bottom:1px solid var(--line); border-top:4px solid var(--red); }
+  header div { max-width:1040px; margin:auto; padding:14px 20px; }
+  header h1 { margin:0; font-size:1.25rem; }
+  header p { display:none; }
+  main { max-width:1040px; margin:auto; padding:20px 20px 48px; display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  h2 { margin:0 0 14px; font-size:1rem; }
+  form#form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:.8rem; font-weight:600; color:var(--mute); }
+  input, select { min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:9px; font:inherit; color:var(--text); background:#fff; }
+  input:focus, select:focus { outline:2px solid var(--red); outline-offset:-1px; border-color:transparent; }
   .full { grid-column:1/-1; }
-  .hint { font-weight:400; color:#888; font-size:.75rem; }
-  button { cursor:pointer; border:0; border-radius:8px; padding:9px 16px; font:inherit; font-weight:600; background:var(--green); color:#fff; }
-  button:disabled { opacity:.6; cursor:wait; }
-  button.secondary { background:#eee; color:var(--text); }
-  button.danger { background:#fff; color:var(--red); border:1px solid var(--red); }
-  .actions { display:flex; gap:8px; }
-  .stats { display:flex; gap:12px; flex-wrap:wrap; }
-  .stat { flex:1; min-width:100px; background:var(--bg); border-radius:10px; padding:10px 14px; text-align:center; }
-  .stat b { display:block; font-size:1.6rem; }
-  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
-  .toolbar input, .toolbar select { flex:1; min-width:150px; }
+  .hint { font-weight:400; color:var(--mute); font-size:.78rem; }
+  button { cursor:pointer; border:1px solid transparent; border-radius:9px; padding:9px 16px; font:inherit; font-size:.9rem; font-weight:600; background:var(--green); color:#fff; }
+  button:hover { filter:brightness(.96); }
+  button:focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+  button.secondary { background:#fff; color:var(--text); border-color:var(--line); }
+  button.danger { background:transparent; color:var(--red); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  #saved { color:var(--green); font-weight:600; margin:10px 0 0; }
+  #saved:empty { display:none; }
+
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 16px; color:var(--mute); font-size:.8rem; font-weight:600; }
+  .stat b { display:block; font-size:1.7rem; line-height:1.2; color:var(--text); }
+
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .toolbar input { flex:3; min-width:220px; }
+  .toolbar select { flex:1; min-width:140px; }
   .tablewrap { overflow-x:auto; }
   table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:.92rem; vertical-align:middle; }
-  th { font-size:.78rem; text-transform:uppercase; color:#777; }
-  code { background:var(--bg); padding:2px 7px; border-radius:6px; font-weight:700; }
-  .qr svg { width:64px; height:64px; display:block; cursor:zoom-in; }
-  .badge { padding:2px 10px; border-radius:99px; font-size:.78rem; font-weight:700; white-space:nowrap; }
-  .pending { background:#fdebd0; color:#a04000; }
-  .done { background:#d5f5e3; color:var(--green); }
-  tr.done-row td:not(:last-child) { opacity:.6; }
-  td.row-actions { white-space:nowrap; }
-  td.row-actions button { padding:4px 9px; font-size:.8rem; margin-right:3px; }
-  .empty { text-align:center; color:#888; padding:24px; }
-  .warn { background:#fff3cd; border:1px solid #e0c36a; border-radius:10px; padding:12px 16px; }
-  .err { color:var(--red); font-weight:600; min-height:1.2em; }
-  dialog { border:0; border-radius:14px; padding:24px; text-align:center; }
-  dialog svg { width:260px; height:260px; }
-  dialog h3 { margin:8px 0 2px; }
+  th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  tbody tr:last-child td { border-bottom:0; }
+  code { font-size:.82rem; font-weight:700; color:var(--mute); white-space:nowrap; }
+  .qr { width:66px; }
+  .qr svg { width:46px; height:46px; display:block; cursor:zoom-in; }
+  .badge { padding:3px 10px; border-radius:99px; font-size:.76rem; font-weight:700; white-space:nowrap; }
+  .pending { background:#fef3c7; color:#92400e; }
+  .done { background:#dcfce7; color:var(--green); }
+  tr.done-row td:not(:last-child) { opacity:.55; }
+  td.row-actions { white-space:nowrap; text-align:right; }
+  td.row-actions button { padding:6px 10px; font-size:.8rem; margin-left:4px; }
+  .empty { text-align:center; color:var(--mute); padding:32px; }
+  .warn { background:#fef9c3; border:1px solid #fde047; border-radius:10px; padding:12px 16px; }
 
-  /* Login */
-  #login { display:none; max-width:380px; margin:40px auto; padding:0 16px; }
-  #login form { grid-template-columns:1fr; }
-  #login h2 { font-size:1.4rem; text-align:center; }
+  /* Zonas */
+  .zchips { display:flex; flex-wrap:wrap; gap:8px; }
+  .zchip { display:inline-flex; align-items:center; gap:6px; padding:3px 11px; border-radius:99px; font-size:.8rem; font-weight:700; border:2px solid transparent; white-space:nowrap; }
+  #zoneChips .zchip { cursor:pointer; }
+  #zoneChips .zchip.dim { opacity:.3; }
+  #zoneChips .zchip.hi { border-color:var(--text); box-shadow:0 0 0 2px #fff inset; }
+  details summary { cursor:pointer; font-weight:700; }
+  .zrow { display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .zrow input[type=color] { width:42px; height:38px; padding:3px; }
+  .zrow button { padding:6px 12px; font-size:.8rem; }
+
+  /* Ventanas */
+  dialog { border:0; border-radius:16px; padding:24px; text-align:center; box-shadow:0 20px 60px #0005; }
+  dialog::backdrop { background:#0007; }
+  dialog h3 { margin:8px 0 4px; }
+  #qrDlg svg { width:260px; height:260px; }
+  #askDlg { width:min(92vw,380px); }
+  #askIcon { font-size:2.4rem; line-height:1; }
+  #askBody { margin:0 0 6px; }
+  #askNote { margin:0; color:var(--mute); font-size:.85rem; }
+  #askDlg .askbtns { display:flex; gap:10px; margin-top:20px; }
+  #askDlg .askbtns button { flex:1; padding:12px; }
+  #askYes.red { background:var(--red); }
+
+  /* Acceso restringido */
+  #login { display:none; max-width:380px; margin:48px auto; padding:0 16px; }
   body.need-login #login { display:block; }
   body.need-login #app, body.need-login #scan { display:none !important; }
 
   /* Vista al escanear el QR */
-  #scan { display:none; max-width:480px; margin:20px auto; padding:0 16px; }
+  #scan { display:none; max-width:440px; margin:20px auto; padding:0 16px; }
   body.scan #app { display:none; }
   body.scan #scan { display:block; }
   #scan .card { text-align:center; padding:24px 20px; }
-  #scan .kname { font-size:1.8rem; font-weight:800; margin:8px 0; }
-  #scan dl { text-align:left; margin:16px 0; display:grid; grid-template-columns:auto 1fr; gap:8px 14px; }
-  #scan dt { color:#777; font-weight:600; }
+  #scan .kname { font-size:1.7rem; font-weight:800; margin:10px 0; }
+  #scan dl { text-align:left; margin:18px 0; display:grid; grid-template-columns:auto 1fr; gap:10px 16px; }
+  #scan dt { color:var(--mute); font-weight:600; }
   #scan dd { margin:0; font-weight:700; }
-  #scan button { display:block; width:100%; font-size:1.15rem; padding:15px; margin-top:10px; }
-  #scan .ok { color:var(--green); font-size:1.1rem; font-weight:700; margin:8px 0; }
+  #scan a { color:inherit; }
+  #scan button { display:block; width:100%; font-size:1.1rem; padding:15px; margin-top:10px; }
+  #scan .ok { color:var(--green); font-weight:700; margin:8px 0; }
 
-  /* Etiquetas */
+  /* Celular: cada niño como una tarjeta */
+  @media screen and (max-width:720px) {
+    main { padding:12px 12px 40px; }
+    .card { padding:16px; }
+    thead { display:none; }
+    table, tbody { display:block; }
+    tbody tr { display:grid; grid-template-columns:60px 1fr auto; gap:2px 12px; padding:12px 0; border-bottom:1px solid var(--line); }
+    tbody td { display:block; padding:0; border:0 !important; }
+    td.qr { grid-row:1 / span 4; padding-left:6px; width:auto; }
+    td:nth-child(3) { grid-column:2; grid-row:1; }
+    td:nth-child(6) { grid-column:3; grid-row:1; }
+    td:nth-child(2) { grid-column:2 / -1; grid-row:2; }
+    td:nth-child(4) { grid-column:2 / -1; grid-row:3; }
+    td:nth-child(5) { grid-column:2 / -1; grid-row:4; }
+    td.row-actions { grid-column:1 / -1; text-align:left; margin-top:8px; }
+    td.row-actions button { margin:0 6px 0 0; padding:9px 14px; }
+    td.empty { grid-column:1 / -1; }
+  }
+
+  /* Etiquetas: 92 x 50 mm, 2 por fila */
   #labels { display:none; }
-  .label { display:flex; align-items:center; gap:3mm; width:70mm; height:38mm; padding:3mm; border:1px dashed #999; break-inside:avoid; }
-  .label svg { width:30mm; height:30mm; flex:none; }
-  .label .lname { font-weight:800; font-size:12pt; line-height:1.15; word-break:break-word; }
-  .label .lid { font-family:monospace; font-weight:700; font-size:10pt; margin-top:1mm; }
-  .label .lzone { font-size:9pt; margin-top:1mm; }
+  .label { display:flex; width:92mm; height:50mm; border:1px dashed #999; overflow:hidden; break-inside:avoid;
+           -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .label .bar { width:6mm; flex:none; }
+  .label svg { width:32mm; height:32mm; flex:none; align-self:center; margin:0 2mm; }
+  .label .info { flex:1; min-width:0; padding:3mm 3mm 3mm 0; display:flex; flex-direction:column; justify-content:center; gap:1.2mm; overflow-wrap:anywhere; }
+  .label .lname { font-weight:800; font-size:12pt; line-height:1.1; }
+  .label .lid { font-family:monospace; font-weight:700; font-size:10pt; }
+  .label .lzone { align-self:flex-start; padding:.6mm 2mm; border-radius:2mm; font-weight:800; font-size:9pt; }
+  .label .laddr { font-size:8.5pt; line-height:1.15; max-height:3.5em; overflow:hidden; }
+  .label .lphone { font-weight:700; font-size:10pt; }
   @media print {
     body.print-labels #app, body.print-labels header { display:none !important; }
     body.print-labels #labels { display:flex; flex-wrap:wrap; gap:0; }
     body:not(.print-labels) .toolbar, body:not(.print-labels) form, body:not(.print-labels) .row-actions,
-    body:not(.print-labels) th:last-child, body:not(.print-labels) .stats { display:none !important; }
+    body:not(.print-labels) th:last-child, body:not(.print-labels) .stats, body:not(.print-labels) #zonesCard { display:none !important; }
+    .zchip { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     @page { margin:8mm; }
   }
 </style>
@@ -107,33 +161,44 @@
 <main>
   <div class="warn" id="offline" hidden>No se pudo conectar con Supabase. Revisa tu conexión.</div>
 
-  <section class="card">
-    <h2 id="formTitle">Agregar niño</h2>
-    <form id="form">
-      <input type="hidden" id="oldId">
-      <label>Nombre del niño *<input id="name" required autocomplete="off"></label>
-      <label>ID <span class="hint">(se genera solo; puedes cambiarlo)</span><input id="kidId" required autocomplete="off"></label>
-      <label>Zona donde vive *<input id="zone" required list="zones" autocomplete="off" placeholder="Ej: Zona 1, Barrio Norte"></label>
-      <datalist id="zones"></datalist>
-      <label>Regalo <span class="hint">(opcional)</span><input id="gift" autocomplete="off"></label>
-      <div class="actions full">
-        <button type="submit">Guardar</button>
-        <button type="button" class="secondary" id="cancelBtn" hidden>Cancelar edición</button>
-      </div>
-    </form>
+  <section class="stats">
+    <div class="stat">Total<b id="sTotal">0</b></div>
+    <div class="stat">Pendientes<b id="sPend">0</b></div>
+    <div class="stat">Entregados<b id="sDone">0</b></div>
   </section>
 
   <section class="card">
-    <div class="stats">
-      <div class="stat"><b id="sTotal">0</b>Total</div>
-      <div class="stat"><b id="sPend">0</b>Pendientes</div>
-      <div class="stat"><b id="sDone">0</b>Entregados</div>
-    </div>
+    <h2 id="formTitle">Agregar niño</h2>
+    <form id="form" autocomplete="off" novalidate>
+      <label>Nombre del niño *<input id="fname" enterkeyhint="next"></label>
+      <label>Zona *<input id="fzone" enterkeyhint="next" placeholder="Número, letras o ↑↓"></label>
+      <label>Dirección<input id="faddr" enterkeyhint="next"></label>
+      <label>Teléfono<input id="fphone" type="tel" enterkeyhint="done"></label>
+      <div class="full zchips" id="zoneChips"></div>
+      <div class="actions full">
+        <button type="submit">Guardar (Enter)</button>
+        <button type="button" class="secondary" id="cancelBtn" hidden>Cancelar edición (Esc)</button>
+      </div>
+    </form>
+    <p class="hint">Enter pasa al siguiente campo; en Teléfono guarda y vuelve a Nombre. El ID y el QR se crean solos.</p>
+    <p id="saved"></p>
+  </section>
+
+  <section class="card" id="zonesCard">
+    <details id="zonesBox">
+      <summary>🎨 Zonas y colores</summary>
+      <form id="zoneForm" class="zrow" autocomplete="off">
+        <input id="zname" placeholder="Nombre de la zona" required>
+        <input id="zcolor" type="color" value="#c0392b" title="Color">
+        <button type="submit">Agregar zona</button>
+      </form>
+      <div id="zoneList"></div>
+    </details>
   </section>
 
   <section class="card">
     <div class="toolbar">
-      <input id="search" type="search" placeholder="Buscar por nombre, ID o regalo…">
+      <input id="search" type="search" placeholder="Buscar por nombre, ID, dirección o teléfono…">
       <select id="zoneFilter"></select>
       <select id="filter">
         <option value="todos">Todos</option>
@@ -142,13 +207,13 @@
       </select>
     </div>
     <div class="toolbar">
-      <button id="labelsBtn">🏷️ Imprimir etiquetas (lista mostrada)</button>
+      <button id="labelsBtn">🏷️ Imprimir etiquetas</button>
       <button class="secondary" id="csvBtn">Exportar CSV</button>
       <button class="secondary" onclick="window.print()">Imprimir lista</button>
     </div>
     <div class="tablewrap">
     <table>
-      <thead><tr><th>QR</th><th>ID</th><th>Niño</th><th>Zona</th><th>Regalo</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>QR</th><th>ID</th><th>Niño</th><th>Zona</th><th>Dirección / Teléfono</th><th>Estado</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     </div>
@@ -161,6 +226,17 @@
   <p><button class="secondary" onclick="qrDlg.close()">Cerrar</button></p>
 </dialog>
 </div>
+
+<dialog id="askDlg">
+  <div id="askIcon"></div>
+  <h3 id="askTitle"></h3>
+  <p id="askBody"></p>
+  <p id="askNote"></p>
+  <form method="dialog" class="askbtns">
+    <button id="askNo" class="secondary" value="no">Cancelar</button>
+    <button id="askYes" value="yes"></button>
+  </form>
+</dialog>
 
 <div id="scan">
   <div class="card" id="scanCard">Cargando…</div>
@@ -176,6 +252,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const q = s => esc(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 const { SUPABASE_URL = '', SUPABASE_ANON_KEY = '' } = window.CONFIG || {};
 let kids = [];
+let zones = [];
 const kidUrl = id => `${location.origin}${location.pathname}?kid=${encodeURIComponent(id)}`;
 
 /* ---------- Acceso por código (viene en el enlace: ...#k=CODIGO) ---------- */
@@ -202,14 +279,18 @@ async function rpc(fn, args = {}) {
       code = null;
       throw Object.assign(new Error('Acceso denegado'), { auth: true });
     }
-    throw Object.assign(new Error(r.status === 409 || d?.code === '23505' ? 'Ese ID ya existe' : (d?.message || 'Error ' + r.status)), { status: r.status });
+    const MSG = { zona_en_uso: 'No se puede borrar: hay niños en esa zona.', zona_no_existe: 'Esa zona no existe.', datos_incompletos: 'Faltan datos.', no_existe: 'Ese registro ya no existe.' };
+    throw Object.assign(new Error(d?.code === '23505' ? 'Ya existe una con ese nombre' : (MSG[d?.message] || d?.message || 'Error ' + r.status)), { status: r.status });
   }
   return d;
 }
 const dbList = () => rpc('kids_list');
 const dbGet = async id => (await rpc('kids_get', { kid_id: id }))[0] || null;
 const dbSetStatus = (id, status) => rpc('kids_set_status', { kid_id: id, new_status: status });
-const dbSave = (oldId, k) => rpc('kids_save', { old_id: oldId || null, kid_id: k.id, kid_name: k.name, kid_zone: k.zone, kid_gift: k.gift });
+const dbSave = k => rpc('kids_upsert', { old_id: k.oldId, kid_name: k.name, kid_zone: k.zone, kid_address: k.address, kid_phone: k.phone });
+const zList = () => rpc('zones_list');
+const zSave = (oldName, name, color) => rpc('zones_save', { old_name: oldName, zone_name: name, zone_color: color });
+const zDelete = name => rpc('zones_delete', { zone_name: name });
 const dbDelete = id => rpc('kids_delete', { kid_id: id });
 
 /* ---------- Pantalla de acceso restringido ---------- */
@@ -232,7 +313,7 @@ async function showScan() {
   document.body.classList.add('scan');
   const card = $('scanCard');
   let k;
-  try { k = await dbGet(scanId); }
+  try { [k, zones] = await Promise.all([dbGet(scanId), zList()]); }
   catch (e) { if (handleAuth(e)) return; card.innerHTML = `<div class="kname">⚠️ Sin conexión</div><p>${esc(e.message)}</p><button onclick="showScan()">Reintentar</button>`; return; }
   if (!k) {
     card.innerHTML = `<div class="kname">❓ No encontrado</div><p>No existe ningún niño con el ID <code>${esc(scanId)}</code>.</p>
@@ -243,7 +324,9 @@ async function showScan() {
   card.innerHTML = `
     <span class="badge ${done ? 'done' : 'pending'}">${done ? 'Entregado' : 'Pendiente'}</span>
     <div class="kname">${esc(k.name)}</div>
-    <dl><dt>ID</dt><dd>${esc(k.id)}</dd><dt>Zona</dt><dd>${esc(k.zone)}</dd>${k.gift ? `<dt>Regalo</dt><dd>${esc(k.gift)}</dd>` : ''}</dl>
+    <dl><dt>ID</dt><dd>${esc(k.id)}</dd><dt>Zona</dt><dd>${chip(k.zone)}</dd>
+      ${k.address ? `<dt>Dirección</dt><dd>${esc(k.address)}</dd>` : ''}
+      ${k.phone ? `<dt>Teléfono</dt><dd><a href="tel:${esc(k.phone.replace(/[^0-9+]/g, ''))}">${esc(k.phone)}</a></dd>` : ''}</dl>
     ${done
       ? `<div class="ok">✔ Este regalo ya fue entregado</div>
          <button class="danger" onclick="setStatus('pendiente')">Deshacer entrega</button>`
@@ -258,35 +341,123 @@ async function setStatus(status) {
 }
 function goList() { location.href = location.pathname; }
 
-/* ---------- Lista (PC o celular) ---------- */
-function nextId() {
-  const n = kids.reduce((m, k) => Math.max(m, parseInt((k.id.match(/(\d+)$/) || [0, 0])[1], 10) || 0), 0) + 1;
-  return 'NIN-' + String(n).padStart(4, '0');
+/* ---------- Confirmación ---------- */
+// Devuelve true solo si se pulsa el botón de aceptar (Esc o Cancelar = false).
+function ask({ icon, title, body, note = '', yes, danger = false }) {
+  const d = $('askDlg');
+  $('askIcon').textContent = icon; $('askTitle').textContent = title;
+  $('askBody').innerHTML = body; $('askNote').textContent = note;
+  $('askYes').textContent = yes; $('askYes').className = danger ? 'red' : '';
+  d.returnValue = '';
+  d.showModal();
+  $(danger ? 'askNo' : 'askYes').focus();      // al borrar, Enter no borra por accidente
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
 }
-function refreshZones() {
-  const zones = [...new Set(kids.map(k => k.zone))].sort((a, b) => a.localeCompare(b, 'es'));
-  $('zones').innerHTML = zones.map(z => `<option value="${esc(z)}">`).join('');
+
+/* ---------- Zonas ---------- */
+const PALETTE = ['#c0392b', '#2471a3', '#1e8449', '#f1c40f', '#7d3c98', '#d35400', '#16a085', '#e84393', '#6d4c41', '#2c3e50'];
+const norm = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const zoneColor = name => zones.find(z => z.name === name)?.color || '#7f8c8d';
+const nextColor = () => PALETTE.find(c => !zones.some(z => z.color.toLowerCase() === c)) || PALETTE[zones.length % PALETTE.length];
+function inkFor(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#000' : '#fff';
+}
+const zStyle = name => `background:${esc(zoneColor(name))};color:${inkFor(zoneColor(name))}`;
+const chip = name => `<span class="zchip" style="${zStyle(name)}">${esc(name)}</span>`;
+
+let zhi = 0;                               // zona resaltada en el formulario
+function zoneMatches() {
+  const t = norm($('fzone').value);
+  if (!t || zones.some(z => norm(z.name) === t)) return zones;
+  if (/^\d+$/.test(t)) return zones[t - 1] ? [zones[t - 1]] : [];
+  return [...zones.filter(z => norm(z.name).startsWith(t)), ...zones.filter(z => !norm(z.name).startsWith(t) && norm(z.name).includes(t))];
+}
+function pickedZone() {
+  if (!$('fzone').value.trim()) return null;
+  const exact = zones.find(z => norm(z.name) === norm($('fzone').value));
+  return exact || zoneMatches()[zhi] || null;
+}
+function renderChips() {
+  const m = zoneMatches(), sel = pickedZone();
+  $('zoneChips').innerHTML = zones.length
+    ? zones.map((z, i) => `<span class="zchip ${m.includes(z) ? '' : 'dim'} ${sel === z ? 'hi' : ''}" style="background:${esc(z.color)};color:${inkFor(z.color)}" data-z="${i}">${i + 1}. ${esc(z.name)}</span>`).join('')
+    : '<span class="hint">Aún no hay zonas. Escribe una en el campo Zona y pulsa Enter para crearla.</span>';
+}
+async function createZone(name, color) {
+  await zSave(null, name, color);
+  zones = await zList();
+  renderZones();
+}
+async function commitZone() {             // deja en el campo una zona válida
+  let z = pickedZone();
+  if (!z) {
+    const name = $('fzone').value.trim();
+    if (!name || !await ask({ icon: '🎨', title: 'Zona nueva', body: `La zona <b>${esc(name)}</b> no existe. ¿Crearla?`, yes: 'Crear zona' })) return false;
+    try { await createZone(name, nextColor()); } catch (e) { if (!handleAuth(e)) alert(e.message); return false; }
+    z = zones.find(x => x.name === name);
+  }
+  $('fzone').value = z.name; zhi = 0; renderChips();
+  return true;
+}
+function renderZones() {
+  renderChips();
   const cur = $('zoneFilter').value;
-  $('zoneFilter').innerHTML = '<option value="">Todas las zonas</option>' + zones.map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join('');
-  $('zoneFilter').value = zones.includes(cur) ? cur : '';
+  $('zoneFilter').innerHTML = '<option value="">Todas las zonas</option>' + zones.map(z => `<option value="${esc(z.name)}">${esc(z.name)}</option>`).join('');
+  $('zoneFilter').value = zones.some(z => z.name === cur) ? cur : '';
+  if (!$('zoneList').contains(document.activeElement))
+    $('zoneList').innerHTML = zones.map((z, i) => `<div class="zrow">
+      <input type="color" value="${esc(z.color)}" data-color="${i}" title="Cambiar color">
+      ${chip(z.name)}
+      <span class="hint">${kids.filter(k => k.zone === z.name).length} niños</span>
+      <button class="secondary" data-rename="${i}">Renombrar</button>
+      <button class="danger" data-del="${i}">Borrar</button></div>`).join('');
+  $('zcolor').value = document.activeElement === $('zcolor') ? $('zcolor').value : nextColor();
 }
+async function zoneAction(fn) {
+  try { await fn(); } catch (e) { if (!handleAuth(e)) alert(e.message); return; }
+  document.activeElement?.blur();
+  await reload();
+}
+$('zoneForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('zname').value.trim(); if (!name) return;
+  try { await createZone(name, $('zcolor').value); } catch (err) { if (!handleAuth(err)) alert(err.message); return; }
+  $('zname').value = ''; $('zcolor').value = nextColor(); $('zname').focus();
+});
+$('zoneList').addEventListener('change', e => {
+  const z = zones[e.target.dataset.color]; if (z) zoneAction(() => zSave(z.name, z.name, e.target.value));
+});
+$('zoneList').addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.rename !== undefined) {
+    const z = zones[d.rename], name = prompt('Nuevo nombre de la zona:', z.name)?.trim();
+    if (name && name !== z.name) zoneAction(() => zSave(z.name, name, z.color));
+  } else if (d.del !== undefined) {
+    const z = zones[d.del];
+    ask({ icon: '🗑️', title: '¿Borrar zona?', body: chip(z.name), note: 'No se puede deshacer.', yes: 'Sí, borrar', danger: true })
+      .then(ok => { if (ok) zoneAction(() => zDelete(z.name)); });
+  }
+});
+
+/* ---------- Lista (PC o celular) ---------- */
 function visible() {
-  const term = $('search').value.toLowerCase().trim();
+  const term = norm($('search').value);
   const f = $('filter').value, z = $('zoneFilter').value;
   return kids.filter(k =>
     (f === 'todos' || k.status === f) && (!z || k.zone === z) &&
-    [k.name, k.id, k.gift, k.zone].join(' ').toLowerCase().includes(term));
+    norm([k.name, k.id, k.zone, k.address, k.phone].join(' ')).includes(term));
 }
 function render() {
-  refreshZones();
+  renderZones();
   const list = visible();
   $('rows').innerHTML = list.length ? list.map(k => `
     <tr class="${k.status === 'entregado' ? 'done-row' : ''}">
-      <td class="qr" onclick="showQr('${q(k.id)}')" title="Ampliar">${qrSvg(kidUrl(k.id))}</td>
+      <td class="qr" style="border-left:8px solid ${esc(zoneColor(k.zone))}" onclick="showQr('${q(k.id)}')" title="Ampliar">${qrSvg(kidUrl(k.id))}</td>
       <td><code>${esc(k.id)}</code></td>
       <td><b>${esc(k.name)}</b></td>
-      <td>${esc(k.zone)}</td>
-      <td>${esc(k.gift)}</td>
+      <td>${chip(k.zone)}</td>
+      <td>${esc(k.address)}<div class="hint">${esc(k.phone)}</div></td>
       <td><span class="badge ${k.status === 'entregado' ? 'done' : 'pending'}">${k.status === 'entregado' ? 'Entregado' : 'Pendiente'}</span></td>
       <td class="row-actions">
         <button onclick="toggle('${q(k.id)}')">${k.status === 'entregado' ? 'Deshacer' : '✔ Entregar'}</button>
@@ -299,30 +470,87 @@ function render() {
   $('sDone').textContent = kids.filter(k => k.status === 'entregado').length;
 }
 async function reload() {
-  try { kids = await dbList(); $('offline').hidden = true; }
+  try { [kids, zones] = await Promise.all([dbList(), zList()]); $('offline').hidden = true; }
   catch (e) { if (!handleAuth(e)) $('offline').hidden = false; return; }
-  if ($('oldId').value === '' && !$('name').value && document.activeElement?.id !== 'kidId') $('kidId').value = nextId();
   render();
 }
 
+/* ---------- Formulario por teclado ---------- */
+let editing = null;                        // ID que se está editando
+let saving = Promise.resolve();            // cola: se puede seguir escribiendo mientras guarda
+const FIELDS = ['fname', 'fzone', 'faddr', 'fphone'];
+
 function resetForm() {
-  $('form').reset(); $('oldId').value = '';
-  $('kidId').value = nextId();
+  const keepZone = editing ? '' : $('fzone').value;   // la zona se repite para el siguiente niño
+  editing = null; zhi = 0;
+  $('form').reset(); $('fzone').value = keepZone;
   $('formTitle').textContent = 'Agregar niño';
   $('cancelBtn').hidden = true;
+  renderChips();
+  $('fname').focus();
 }
-$('form').addEventListener('submit', async e => {
+async function submitKid() {
+  if (!$('fname').value.trim()) { $('fname').focus(); return; }
+  if (!await commitZone()) { $('fzone').focus(); return; }
+  if (!$('fname').value.trim()) return;                 // ya se envió (doble Enter)
+  const k = { oldId: editing, name: $('fname').value.trim(), zone: $('fzone').value, address: $('faddr').value.trim(), phone: $('fphone').value.trim() };
+  resetForm();
+  $('saved').textContent = `Guardando ${k.name}…`;
+  saving = saving.then(async () => {
+    try {
+      const id = await dbSave(k);
+      $('saved').textContent = `✔ Guardado: ${id} – ${k.name}`;
+      await reload();
+    } catch (e) {
+      $('saved').textContent = '';
+      if (handleAuth(e)) return;
+      if (!$('fname').value) {                          // devuelve los datos al formulario
+        editing = k.oldId; $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address; $('fphone').value = k.phone;
+      }
+      alert(`No se guardó a ${k.name} (${k.zone}, ${k.address}, ${k.phone}): ${e.message}`);
+    }
+  });
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); submitKid(); });
+$('form').addEventListener('keydown', async e => {
+  const i = FIELDS.indexOf(e.target.id);
+  if (e.key === 'Escape') { e.preventDefault(); $('fzone').value = ''; resetForm(); return; }
+  if (i < 0) return;
+  if (i === 1 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    if (!zones.length) return;
+    const cur = zones.indexOf(pickedZone()), step = e.key === 'ArrowDown' ? 1 : -1;
+    $('fzone').value = zones[cur < 0 ? 0 : (cur + step + zones.length) % zones.length].name;
+    $('fzone').select(); renderChips();
+    return;
+  }
+  if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault();
-  try {
-    await dbSave($('oldId').value, { id: $('kidId').value.trim(), name: $('name').value.trim(), zone: $('zone').value.trim(), gift: $('gift').value.trim() });
-  } catch (err) { if (!handleAuth(err)) alert(err.message); return; }
-  await reload(); resetForm();
+  if (i === 0 && !$('fname').value.trim()) return;
+  if (i === 1 && !await commitZone()) return;
+  if (i === FIELDS.length - 1) submitKid();
+  else $(FIELDS[i + 1]).focus();
 });
+$('fzone').addEventListener('input', () => { zhi = 0; renderChips(); });
+$('fzone').addEventListener('focus', () => $('fzone').select());
+$('fzone').addEventListener('blur', () => { const z = pickedZone(); if (z) { $('fzone').value = z.name; renderChips(); } });
+$('zoneChips').addEventListener('click', e => {
+  const z = zones[e.target.dataset.z]; if (!z) return;
+  $('fzone').value = z.name; renderChips(); $('faddr').focus();
+});
+// Si no hay nada seleccionado, lo que se teclee va directo a Nombre
+document.addEventListener('keydown', e => {
+  if (scanId || !code || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (document.activeElement === document.body && !$('qrDlg').open && !$('askDlg').open) $('fname').focus();
+});
+
 function edit(id) {
   const k = kids.find(x => x.id === id); if (!k) return;
-  $('oldId').value = k.id; $('kidId').value = k.id; $('name').value = k.name; $('zone').value = k.zone; $('gift').value = k.gift || '';
-  $('formTitle').textContent = 'Editar niño'; $('cancelBtn').hidden = false;
-  window.scrollTo({ top: 0, behavior: 'smooth' }); $('name').focus();
+  editing = k.id;
+  $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address || ''; $('fphone').value = k.phone || '';
+  $('formTitle').textContent = 'Editar ' + k.id; $('cancelBtn').hidden = false;
+  renderChips();
+  window.scrollTo({ top: 0, behavior: 'smooth' }); $('fname').focus();
 }
 async function toggle(id) {
   const k = kids.find(x => x.id === id); if (!k) return;
@@ -332,7 +560,8 @@ async function toggle(id) {
 }
 async function del(id) {
   const k = kids.find(x => x.id === id);
-  if (!k || !confirm(`¿Borrar a ${k.name}? No se puede deshacer.`)) return;
+  if (!k || !await ask({ icon: '🗑️', title: `¿Borrar a ${k.name}?`, body: `<code>${esc(k.id)}</code> ${chip(k.zone)}`,
+    note: 'No se puede deshacer. Su etiqueta QR dejará de funcionar.', yes: 'Sí, borrar', danger: true })) return;
   try { await dbDelete(id); } catch (e) { if (!handleAuth(e)) alert(e.message); return; }
   reload();
 }
@@ -347,21 +576,29 @@ $('labelsBtn').onclick = () => {
   const list = visible();
   if (!list.length) { alert('No hay niños en la lista mostrada.'); return; }
   $('labels').innerHTML = list.map(k => `
-    <div class="label">${qrSvg(kidUrl(k.id))}
-      <div><div class="lname">${esc(k.name)}</div><div class="lid">${esc(k.id)}</div><div class="lzone">${esc(k.zone)}</div></div>
+    <div class="label">
+      <div class="bar" style="background:${esc(zoneColor(k.zone))}"></div>
+      ${qrSvg(kidUrl(k.id))}
+      <div class="info">
+        <div class="lname">${esc(k.name)}</div>
+        <div class="lid">${esc(k.id)}</div>
+        <div class="lzone" style="${zStyle(k.zone)}">${esc(k.zone)}</div>
+        <div class="laddr">${esc(k.address)}</div>
+        <div class="lphone">${k.phone ? '☎ ' + esc(k.phone) : ''}</div>
+      </div>
     </div>`).join('');
   document.body.classList.add('print-labels');
   setTimeout(() => window.print(), 100);
 };
 window.addEventListener('afterprint', () => document.body.classList.remove('print-labels'));
 
-$('cancelBtn').onclick = resetForm;
+$('cancelBtn').onclick = () => { $('fzone').value = ''; resetForm(); };
 $('search').oninput = render;
 $('filter').onchange = render;
 $('zoneFilter').onchange = render;
 $('csvBtn').onclick = () => {
   const line = a => a.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
-  const csv = '﻿' + [line(['ID', 'Nombre', 'Zona', 'Regalo', 'Estado']), ...kids.map(k => line([k.id, k.name, k.zone, k.gift, k.status]))].join('\r\n');
+  const csv = '﻿' + [line(['ID', 'Nombre', 'Zona', 'Dirección', 'Teléfono', 'Estado']), ...kids.map(k => line([k.id, k.name, k.zone, k.address, k.phone, k.status]))].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'lista-de-regalos.csv'; a.click();
@@ -372,9 +609,9 @@ let timer;
 async function start() {
   if (scanId) { showScan(); return; }
   await reload();
-  if (!$('kidId').value) $('kidId').value = nextId();
+  if (matchMedia('(pointer: fine)').matches) $('fname').focus();
   clearInterval(timer);
-  timer = setInterval(() => { if (!document.hidden && $('oldId').value === '' && code) reload(); }, 10000);
+  timer = setInterval(() => { if (!document.hidden && !editing && code) reload(); }, 10000);
 }
 loadCode();
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !code) showLogin();
