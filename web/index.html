@@ -302,7 +302,7 @@ async function rpc(fn, args = {}) {
       throw Object.assign(new Error('Acceso denegado'), { auth: true });
     }
     const MSG = { zona_en_uso: 'No se puede borrar: hay niños en esa zona.', zona_no_existe: 'Esa zona no existe.', datos_incompletos: 'Faltan datos.', no_existe: 'Ese registro ya no existe.' };
-    throw Object.assign(new Error(d?.code === '23505' ? 'Ya existe una con ese nombre' : (MSG[d?.message] || d?.message || 'Error ' + r.status)), { status: r.status });
+    throw Object.assign(new Error(d?.code === '23505' ? 'Ya existe una con ese nombre' : (MSG[d?.message] || d?.message || 'Error ' + r.status)), { status: r.status, reason: d?.message });
   }
   return d;
 }
@@ -494,6 +494,7 @@ function render() {
 async function reload() {
   try { [kids, zones] = await Promise.all([dbList(), zList()]); $('offline').hidden = true; }
   catch (e) { if (!handleAuth(e)) $('offline').hidden = false; return; }
+  if (editing && !kids.some(k => k.id === editing)) { setMode(null); $('form').reset(); }
   render();
 }
 
@@ -502,12 +503,15 @@ let editing = null;                        // ID que se está editando
 let saving = Promise.resolve();            // cola: se puede seguir escribiendo mientras guarda
 const FIELDS = ['fname', 'fzone', 'faddr', 'fphone'];
 
+function setMode(id) {
+  editing = id;
+  $('formTitle').textContent = id ? 'Editar ' + id : 'Agregar niño';
+  $('cancelBtn').hidden = !id;
+}
 function resetForm() {
   const keepZone = editing ? '' : $('fzone').value;   // la zona se repite para el siguiente niño
-  editing = null; zhi = 0;
+  setMode(null); zhi = 0;
   $('form').reset(); $('fzone').value = keepZone;
-  $('formTitle').textContent = 'Agregar niño';
-  $('cancelBtn').hidden = true;
   renderChips();
   $('fname').focus();
 }
@@ -527,9 +531,12 @@ async function submitKid() {
       $('saved').textContent = '';
       if (handleAuth(e)) return;
       if (!$('fname').value) {                          // devuelve los datos al formulario
-        editing = k.oldId; $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address; $('fphone').value = k.phone;
+        setMode(e.reason === 'no_existe' ? null : k.oldId); $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address; $('fphone').value = k.phone;
       }
-      alert(`No se guardó a ${k.name} (${k.zone}, ${k.address}, ${k.phone}): ${e.message}`);
+      if (e.reason === 'no_existe') {
+        await reload();
+        alert(`El registro que editabas ya no existe. Los datos siguen en el formulario: pulsa Enter para guardar a ${k.name} como nuevo.`);
+      } else alert(`No se guardó a ${k.name} (${k.zone}, ${k.address}, ${k.phone}): ${e.message}`);
     }
   });
 }
@@ -568,9 +575,8 @@ document.addEventListener('keydown', e => {
 
 function edit(id) {
   const k = kids.find(x => x.id === id); if (!k) return;
-  editing = k.id;
+  setMode(k.id);
   $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address || ''; $('fphone').value = k.phone || '';
-  $('formTitle').textContent = 'Editar ' + k.id; $('cancelBtn').hidden = false;
   renderChips();
   window.scrollTo({ top: 0, behavior: 'smooth' }); $('fname').focus();
 }
@@ -661,7 +667,7 @@ async function start() {
   await reload();
   if (matchMedia('(pointer: fine)').matches) $('fname').focus();
   clearInterval(timer);
-  timer = setInterval(() => { if (!document.hidden && !editing && code) reload(); }, 10000);
+  timer = setInterval(() => { if (!document.hidden && code) reload(); }, 10000);
 }
 loadCode();
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !code) showLogin();
