@@ -52,6 +52,13 @@ https://TU-SITIO.netlify.app/#k=EL_CODIGO_DE_ACCESO
   (Solo funciona en celulares que ya abrieron el enlace familiar.)
 - También se confirma a mano con **✔ Entregar** en la lista.
 
+## Instalar como app
+
+- **Android (Chrome):** botón **📲 Instalar app** (o menú ⋮ → Instalar app / Agregar a la pantalla principal).
+- **iPhone (Safari):** Compartir → **Agregar a inicio**.
+- Al abrirla por primera vez, si dice "lista privada", pega el enlace de acceso en el campo y pulsa **Entrar**.
+- Para escanear etiquetas con la cámara, abre también el enlace de acceso una vez en el navegador del celular.
+
 ## Respaldo
 
 **Exportar CSV** descarga la lista completa. Hazlo antes del día de entrega.

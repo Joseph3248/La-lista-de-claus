@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#b83227">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Claus">
 <title>Lista de Claus – Entrega de regalos</title>
 <style>
   :root { --red:#b83227; --green:#16794a; --bg:#f5f5f4; --card:#fff; --line:#e7e5e4; --text:#1c1917; --mute:#78716c; }
@@ -85,6 +92,11 @@
   body.need-login #login { display:block; }
   body.need-login #app, body.need-login #scan { display:none !important; }
 
+  #pasteForm { display:grid; gap:10px; margin-top:14px; }
+  #pasteErr { color:var(--red); font-weight:600; margin:0; }
+  .install { max-width:440px; margin:12px auto; padding:0 16px; text-align:center; color:var(--mute); font-size:.85rem; }
+  @media print { .install { display:none !important; } }
+
   /* Vista al escanear el QR */
   #scan { display:none; max-width:440px; margin:20px auto; padding:0 16px; }
   body.scan #app { display:none; }
@@ -147,7 +159,12 @@
     <h2>🎅 Lista de Claus</h2>
     <div class="warn" id="noConfig" hidden>Falta configurar Supabase: completa <b>web/config.js</b> con la URL y la clave anon.</div>
     <p><b>🔒 Esta lista es privada.</b></p>
-    <p>Abre el <b>enlace de acceso</b> que te compartió tu familia.<br>Solo hace falta una vez en cada celular.</p>
+    <p>Abre el <b>enlace de acceso</b> que te compartió tu familia, o pégalo aquí.<br>Solo hace falta una vez en cada celular.</p>
+    <form id="pasteForm" autocomplete="off">
+      <input id="pasteLink" placeholder="Pega aquí el enlace de acceso" required>
+      <button type="submit">Entrar</button>
+      <p id="pasteErr"></p>
+    </form>
   </div>
 </div>
 
@@ -240,6 +257,11 @@
 
 <div id="scan">
   <div class="card" id="scanCard">Cargando…</div>
+</div>
+
+<div class="install" id="installBox" hidden>
+  <button id="installBtn" class="secondary" hidden>📲 Instalar app</button>
+  <p id="iosHelp" hidden>Para instalarla en iPhone: en Safari toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</p>
 </div>
 
 <div id="labels"></div>
@@ -603,6 +625,34 @@ $('csvBtn').onclick = () => {
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'lista-de-regalos.csv'; a.click();
 };
+
+/* ---------- Pegar el enlace (la app instalada no tiene barra de direcciones) ---------- */
+$('pasteForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('pasteLink').value.trim();
+  const found = text.match(/[#&]k=([^&\s]+)/) || text.match(/^([A-Za-z0-9_-]{16,})$/);
+  $('pasteErr').textContent = '';
+  if (!found) { $('pasteErr').textContent = 'Ese enlace no tiene el código de acceso.'; return; }
+  code = found[1];
+  try { await dbList(); }
+  catch (err) { code = null; $('pasteErr').textContent = err.auth ? 'Código incorrecto.' : 'No se pudo conectar: ' + err.message; return; }
+  try { localStorage.setItem(CODE_KEY, code); } catch (x) {}
+  $('pasteLink').value = '';
+  document.body.classList.remove('need-login');
+  start();
+});
+
+/* ---------- Instalar como app ---------- */
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvent = null;
+if (!installed && isIOS) { $('installBox').hidden = false; $('iosHelp').hidden = false; }
+window.addEventListener('beforeinstallprompt', e => {      // Android / Chrome
+  e.preventDefault(); installEvent = e;
+  $('installBox').hidden = false; $('installBtn').hidden = false;
+});
+$('installBtn').onclick = async () => { await installEvent?.prompt(); installEvent = null; $('installBox').hidden = true; };
+window.addEventListener('appinstalled', () => { $('installBox').hidden = true; });
 
 /* ---------- Arranque ---------- */
 let timer;
