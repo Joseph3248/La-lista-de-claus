@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de Claus – Entrega de regalos</title>
+<style>
+  :root { --red:#c0392b; --green:#1e8449; --bg:#fdf6ec; --card:#fff; --line:#e6dccb; --text:#2c2c2c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--red); color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:1.6rem; }
+  header p { margin:4px 0 0; opacity:.9; }
+  main { max-width:1000px; margin:20px auto; padding:0 16px 40px; display:grid; gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  h2 { margin:0 0 12px; font-size:1.1rem; }
+  form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  label { display:flex; flex-direction:column; font-size:.85rem; gap:4px; font-weight:600; }
+  input, select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .full { grid-column:1/-1; }
+  .hint { font-weight:400; color:#888; font-size:.75rem; }
+  button { cursor:pointer; border:0; border-radius:8px; padding:9px 16px; font:inherit; font-weight:600; background:var(--green); color:#fff; }
+  button.secondary { background:#eee; color:var(--text); }
+  button.danger { background:#fff; color:var(--red); border:1px solid var(--red); }
+  .actions { display:flex; gap:8px; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; }
+  .stat { flex:1; min-width:100px; background:var(--bg); border-radius:10px; padding:10px 14px; text-align:center; }
+  .stat b { display:block; font-size:1.6rem; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .toolbar input, .toolbar select { flex:1; min-width:150px; }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:.92rem; vertical-align:middle; }
+  th { font-size:.78rem; text-transform:uppercase; color:#777; }
+  code { background:var(--bg); padding:2px 7px; border-radius:6px; font-weight:700; }
+  .qr svg { width:64px; height:64px; display:block; cursor:zoom-in; }
+  .badge { padding:2px 10px; border-radius:99px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+  .pending { background:#fdebd0; color:#a04000; }
+  .done { background:#d5f5e3; color:var(--green); }
+  tr.done-row td:not(:last-child) { opacity:.6; }
+  td.row-actions { white-space:nowrap; }
+  td.row-actions button { padding:4px 9px; font-size:.8rem; margin-right:3px; }
+  .empty { text-align:center; color:#888; padding:24px; }
+  .warn { background:#fff3cd; border:1px solid #e0c36a; border-radius:10px; padding:12px 16px; }
+  dialog { border:0; border-radius:14px; padding:24px; text-align:center; }
+  dialog svg { width:260px; height:260px; }
+  dialog h3 { margin:8px 0 2px; }
+
+  /* Vista al escanear el QR */
+  #scan { display:none; max-width:480px; margin:20px auto; padding:0 16px; }
+  body.scan #app { display:none; }
+  body.scan #scan { display:block; }
+  #scan .card { text-align:center; padding:24px 20px; }
+  #scan .kname { font-size:1.8rem; font-weight:800; margin:8px 0; }
+  #scan dl { text-align:left; margin:16px 0; display:grid; grid-template-columns:auto 1fr; gap:8px 14px; }
+  #scan dt { color:#777; font-weight:600; }
+  #scan dd { margin:0; font-weight:700; }
+  #scan button { display:block; width:100%; font-size:1.15rem; padding:15px; margin-top:10px; }
+  #scan .ok { color:var(--green); font-size:1.1rem; font-weight:700; margin:8px 0; }
+
+  /* Etiquetas */
+  #labels { display:none; }
+  .label { display:flex; align-items:center; gap:3mm; width:70mm; height:38mm; padding:3mm; border:1px dashed #999; break-inside:avoid; }
+  .label svg { width:30mm; height:30mm; flex:none; }
+  .label .lname { font-weight:800; font-size:12pt; line-height:1.15; word-break:break-word; }
+  .label .lid { font-family:monospace; font-weight:700; font-size:10pt; margin-top:1mm; }
+  .label .lzone { font-size:9pt; margin-top:1mm; }
+  @media print {
+    body.print-labels #app, body.print-labels header { display:none !important; }
+    body.print-labels #labels { display:flex; flex-wrap:wrap; gap:0; }
+    body:not(.print-labels) .toolbar, body:not(.print-labels) form, body:not(.print-labels) .row-actions,
+    body:not(.print-labels) th:last-child, body:not(.print-labels) .stats { display:none !important; }
+    @page { margin:8mm; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>🎅 Lista de Claus</h1>
+  <p>Registro de niños y entrega de regalos</p>
+</header>
+<main>
+  <div class="warn" id="offline" hidden>
+    No se pudo conectar con el servidor. Abre <b>iniciar.bat</b> y entra a la dirección que se muestra (no abras el archivo directamente).
+  </div>
+
+  <section class="card">
+    <h2 id="formTitle">Agregar niño</h2>
+    <form id="form">
+      <input type="hidden" id="oldId">
+      <label>Nombre del niño *<input id="name" required autocomplete="off"></label>
+      <label>ID <span class="hint">(se genera solo; puedes cambiarlo)</span><input id="kidId" required autocomplete="off"></label>
+      <label>Zona donde vive *<input id="zone" required list="zones" autocomplete="off" placeholder="Ej: Zona 1, Barrio Norte"></label>
+      <datalist id="zones"></datalist>
+      <label>Regalo <span class="hint">(opcional)</span><input id="gift" autocomplete="off"></label>
+      <div class="actions full">
+        <button type="submit">Guardar</button>
+        <button type="button" class="secondary" id="cancelBtn" hidden>Cancelar edición</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b>Total</div>
+      <div class="stat"><b id="sPend">0</b>Pendientes</div>
+      <div class="stat"><b id="sDone">0</b>Entregados</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Buscar por nombre, ID o regalo…">
+      <select id="zoneFilter"></select>
+      <select id="filter">
+        <option value="todos">Todos</option>
+        <option value="pendiente">Pendientes</option>
+        <option value="entregado">Entregados</option>
+      </select>
+    </div>
+    <div class="toolbar">
+      <button id="labelsBtn">🏷️ Imprimir etiquetas (lista mostrada)</button>
+      <button class="secondary" id="csvBtn">Exportar CSV</button>
+      <button class="secondary" onclick="window.print()">Imprimir lista</button>
+    </div>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>QR</th><th>ID</th><th>Niño</th><th>Zona</th><th>Regalo</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+  </section>
+</main>
+<dialog id="qrDlg">
+  <div id="qrBig"></div>
+  <h3 id="qrName"></h3>
+  <div><code id="qrId"></code></div>
+  <p><button class="secondary" onclick="qrDlg.close()">Cerrar</button></p>
+</dialog>
+</div>
+
+<div id="scan">
+  <div class="card" id="scanCard">Cargando…</div>
+</div>
+
+<div id="labels"></div>
+
+<script src="qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q = s => esc(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+let kids = [];
+let base = location.origin;     // dirección que irá dentro del QR
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api/' + path, {
+    method, cache: 'no-store',
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
+  return data;
+}
+
+const kidUrl = id => `${base}/?kid=${encodeURIComponent(id)}`;
+function qrSvg(text) {
+  const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+
+/* ---------- Vista de escaneo (celular) ---------- */
+const scanId = new URLSearchParams(location.search).get('kid');
+
+async function showScan() {
+  document.body.classList.add('scan');
+  const card = $('scanCard');
+  let k;
+  try { k = await api('kids/' + encodeURIComponent(scanId)); }
+  catch (e) {
+    card.innerHTML = `<div class="kname">❓ No encontrado</div><p>No existe ningún niño con el ID <code>${esc(scanId)}</code>.</p>
+      <button class="secondary" onclick="goList()">Volver a la lista</button>`;
+    return;
+  }
+  const done = k.status === 'entregado';
+  card.innerHTML = `
+    <span class="badge ${done ? 'done' : 'pending'}">${done ? 'Entregado' : 'Pendiente'}</span>
+    <div class="kname">${esc(k.name)}</div>
+    <dl><dt>ID</dt><dd>${esc(k.id)}</dd><dt>Zona</dt><dd>${esc(k.zone)}</dd>${k.gift ? `<dt>Regalo</dt><dd>${esc(k.gift)}</dd>` : ''}</dl>
+    ${done
+      ? `<div class="ok">✔ Este regalo ya fue entregado</div>
+         <button class="danger" onclick="setStatus('pendiente')">Deshacer entrega</button>`
+      : `<button onclick="setStatus('entregado')">✔ Confirmar entrega</button>`}
+    <button class="secondary" onclick="goList()">Volver a la lista</button>`;
+}
+async function setStatus(status) {
+  try { await api(`kids/${encodeURIComponent(scanId)}/status`, 'POST', { status }); }
+  catch (e) { alert(e.message); return; }
+  await showScan();
+  if (status === 'entregado') $('scanCard').insertAdjacentHTML('afterbegin', '<div class="ok">✔ Entrega confirmada</div>');
+}
+function goList() { location.href = location.pathname; }
+
+/* ---------- Lista (PC o celular) ---------- */
+function nextId() {
+  const n = kids.reduce((m, k) => Math.max(m, parseInt((k.id.match(/(\d+)$/) || [0, 0])[1], 10) || 0), 0) + 1;
+  return 'NIN-' + String(n).padStart(4, '0');
+}
+function refreshZones() {
+  const zones = [...new Set(kids.map(k => k.zone))].sort((a, b) => a.localeCompare(b, 'es'));
+  $('zones').innerHTML = zones.map(z => `<option value="${esc(z)}">`).join('');
+  const cur = $('zoneFilter').value;
+  $('zoneFilter').innerHTML = '<option value="">Todas las zonas</option>' + zones.map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join('');
+  $('zoneFilter').value = zones.includes(cur) ? cur : '';
+}
+function visible() {
+  const term = $('search').value.toLowerCase().trim();
+  const f = $('filter').value, z = $('zoneFilter').value;
+  return kids.filter(k =>
+    (f === 'todos' || k.status === f) && (!z || k.zone === z) &&
+    [k.name, k.id, k.gift, k.zone].join(' ').toLowerCase().includes(term));
+}
+function render() {
+  refreshZones();
+  const list = visible();
+  $('rows').innerHTML = list.length ? list.map(k => `
+    <tr class="${k.status === 'entregado' ? 'done-row' : ''}">
+      <td class="qr" onclick="showQr('${q(k.id)}')" title="Ampliar">${qrSvg(kidUrl(k.id))}</td>
+      <td><code>${esc(k.id)}</code></td>
+      <td><b>${esc(k.name)}</b></td>
+      <td>${esc(k.zone)}</td>
+      <td>${esc(k.gift)}</td>
+      <td><span class="badge ${k.status === 'entregado' ? 'done' : 'pending'}">${k.status === 'entregado' ? 'Entregado' : 'Pendiente'}</span></td>
+      <td class="row-actions">
+        <button onclick="toggle('${q(k.id)}')">${k.status === 'entregado' ? 'Deshacer' : '✔ Entregar'}</button>
+        <button class="secondary" onclick="edit('${q(k.id)}')">Editar</button>
+        <button class="danger" onclick="del('${q(k.id)}')">Borrar</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="7" class="empty">No hay niños registrados.</td></tr>`;
+  $('sTotal').textContent = kids.length;
+  $('sPend').textContent = kids.filter(k => k.status === 'pendiente').length;
+  $('sDone').textContent = kids.filter(k => k.status === 'entregado').length;
+}
+async function reload() {
+  try { kids = await api('kids'); $('offline').hidden = true; }
+  catch (e) { $('offline').hidden = false; return; }
+  if ($('oldId').value === '' && document.activeElement?.id !== 'kidId' && !$('name').value) $('kidId').value = nextId();
+  render();
+}
+
+function resetForm() {
+  $('form').reset(); $('oldId').value = '';
+  $('kidId').value = nextId();
+  $('formTitle').textContent = 'Agregar niño';
+  $('cancelBtn').hidden = true;
+}
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    await api('kids', 'POST', { oldId: $('oldId').value, id: $('kidId').value, name: $('name').value, zone: $('zone').value, gift: $('gift').value });
+  } catch (err) { alert(err.message); return; }
+  await reload(); resetForm();
+});
+function edit(id) {
+  const k = kids.find(x => x.id === id); if (!k) return;
+  $('oldId').value = k.id; $('kidId').value = k.id; $('name').value = k.name; $('zone').value = k.zone; $('gift').value = k.gift || '';
+  $('formTitle').textContent = 'Editar niño'; $('cancelBtn').hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' }); $('name').focus();
+}
+async function toggle(id) {
+  const k = kids.find(x => x.id === id); if (!k) return;
+  await api(`kids/${encodeURIComponent(id)}/status`, 'POST', { status: k.status === 'entregado' ? 'pendiente' : 'entregado' });
+  reload();
+}
+async function del(id) {
+  const k = kids.find(x => x.id === id);
+  if (k && confirm(`¿Borrar a ${k.name}?`)) { await api('kids/' + encodeURIComponent(id), 'DELETE'); reload(); }
+}
+function showQr(id) {
+  const k = kids.find(x => x.id === id); if (!k) return;
+  $('qrBig').innerHTML = qrSvg(kidUrl(k.id)); $('qrName').textContent = k.name; $('qrId').textContent = k.id + ' · ' + k.zone;
+  $('qrDlg').showModal();
+}
+
+/* ---------- Etiquetas ---------- */
+$('labelsBtn').onclick = () => {
+  const list = visible();
+  if (!list.length) { alert('No hay niños en la lista mostrada.'); return; }
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    if (!confirm('Estás en "localhost": el QR usará la dirección de red de esta PC para que el celular pueda abrirlo. ¿Continuar?')) return;
+  $('labels').innerHTML = list.map(k => `
+    <div class="label">${qrSvg(kidUrl(k.id))}
+      <div><div class="lname">${esc(k.name)}</div><div class="lid">${esc(k.id)}</div><div class="lzone">${esc(k.zone)}</div></div>
+    </div>`).join('');
+  document.body.classList.add('print-labels');
+  setTimeout(() => window.print(), 100);
+};
+window.addEventListener('afterprint', () => document.body.classList.remove('print-labels'));
+
+$('cancelBtn').onclick = resetForm;
+$('search').oninput = render;
+$('filter').onchange = render;
+$('zoneFilter').onchange = render;
+$('csvBtn').onclick = () => {
+  const line = a => a.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+  const csv = '﻿' + [line(['ID', 'Nombre', 'Zona', 'Regalo', 'Estado']), ...kids.map(k => line([k.id, k.name, k.zone, k.gift, k.status]))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'lista-de-regalos.csv'; a.click();
+};
+
+/* ---------- Arranque ---------- */
+(async () => {
+  if (scanId) { showScan(); return; }
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+    try { const i = await api('info'); base = `http://${i.lan}:${i.port}`; } catch (e) {}
+  }
+  await reload();
+  if (!$('kidId').value) $('kidId').value = nextId();
+  setInterval(() => { if (!document.hidden && $('oldId').value === '') reload(); }, 5000);
+})();
+</script>
+</body>
+</html>
