@@ -60,6 +60,9 @@
   tr.done-row td:not(:last-child) { opacity:.55; }
   td.row-actions { white-space:nowrap; text-align:right; }
   td.row-actions button { padding:6px 10px; font-size:.8rem; margin-left:4px; }
+  input.gift-in { width:90px; padding:7px 9px; font-weight:700; }
+  input.gift-in.ok { border-color:var(--green); background:#f0fdf4; }
+  input.gift-in.err { border-color:var(--red); }
   .empty { text-align:center; color:var(--mute); padding:32px; }
   .warn { background:#fef9c3; border:1px solid #fde047; border-radius:10px; padding:12px 16px; }
 
@@ -118,12 +121,13 @@
     table, tbody { display:block; }
     tbody tr { display:grid; grid-template-columns:60px 1fr auto; gap:2px 12px; padding:12px 0; border-bottom:1px solid var(--line); }
     tbody td { display:block; padding:0; border:0 !important; }
-    td.qr { grid-row:1 / span 4; padding-left:6px; width:auto; }
+    td.qr { grid-row:1 / span 5; padding-left:6px; width:auto; }
     td:nth-child(3) { grid-column:2; grid-row:1; }
     td:nth-child(6) { grid-column:3; grid-row:1; }
     td:nth-child(2) { grid-column:2 / -1; grid-row:2; }
     td:nth-child(4) { grid-column:2 / -1; grid-row:3; }
     td:nth-child(5) { grid-column:2 / -1; grid-row:4; }
+    td:nth-child(7) { grid-column:2 / -1; grid-row:5; }
     td.row-actions { grid-column:1 / -1; text-align:left; margin-top:8px; }
     td.row-actions button { margin:0 6px 0 0; padding:9px 14px; }
     td.empty { grid-column:1 / -1; }
@@ -140,6 +144,7 @@
   .label .lid { font-family:monospace; font-weight:700; font-size:10pt; }
   .label .lzone { align-self:flex-start; padding:.6mm 2mm; border-radius:2mm; font-weight:800; font-size:9pt; }
   .label .laddr { font-size:8.5pt; line-height:1.15; max-height:3.5em; overflow:hidden; }
+  .label .lgift { font-weight:800; font-size:11pt; }
   .label .lphone { font-weight:700; font-size:10pt; }
   @media print {
     body.print-labels #app, body.print-labels header { display:none !important; }
@@ -215,22 +220,26 @@
 
   <section class="card">
     <div class="toolbar">
-      <input id="search" type="search" placeholder="Buscar por nombre, ID, dirección o teléfono…">
+      <input id="search" type="search" placeholder="Buscar por nombre, ID, dirección, teléfono o regalo…">
       <select id="zoneFilter"></select>
       <select id="filter">
         <option value="todos">Todos</option>
         <option value="pendiente">Pendientes</option>
         <option value="entregado">Entregados</option>
+        <option value="sinregalo">Sin regalo asignado</option>
       </select>
     </div>
     <div class="toolbar">
       <button id="labelsBtn">🏷️ Imprimir etiquetas</button>
       <button class="secondary" id="csvBtn">Exportar CSV</button>
+      <button class="secondary" id="importBtn">📥 Importar Excel</button>
+      <input id="importFile" type="file" accept=".xlsx" hidden>
       <button class="secondary" onclick="window.print()">Imprimir lista</button>
     </div>
+    <p class="hint" id="importMsg" role="status"></p>
     <div class="tablewrap">
     <table>
-      <thead><tr><th>QR</th><th>ID</th><th>Niño</th><th>Zona</th><th>Dirección / Teléfono</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>QR</th><th>ID</th><th>Niño</th><th>Zona</th><th>Dirección / Teléfono</th><th>Estado</th><th>Regalo Nº</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     </div>
@@ -302,14 +311,15 @@ async function rpc(fn, args = {}) {
       throw Object.assign(new Error('Acceso denegado'), { auth: true });
     }
     const MSG = { zona_en_uso: 'No se puede borrar: hay niños en esa zona.', zona_no_existe: 'Esa zona no existe.', datos_incompletos: 'Faltan datos.', no_existe: 'Ese registro ya no existe.' };
-    throw Object.assign(new Error(d?.code === '23505' ? 'Ya existe una con ese nombre' : (MSG[d?.message] || d?.message || 'Error ' + r.status)), { status: r.status, reason: d?.message });
+    throw Object.assign(new Error(d?.code === '23505' ? (fn === 'kids_set_gift' ? 'Ese número de regalo ya está asignado.' : 'Ya existe una con ese nombre') : (MSG[d?.message] || d?.message || 'Error ' + r.status)), { status: r.status, reason: d?.message });
   }
   return d;
 }
 const dbList = () => rpc('kids_list');
 const dbGet = async id => (await rpc('kids_get', { kid_id: id }))[0] || null;
 const dbSetStatus = (id, status) => rpc('kids_set_status', { kid_id: id, new_status: status });
-const dbSave = k => rpc('kids_upsert', { old_id: k.oldId, kid_name: k.name, kid_zone: k.zone, kid_address: k.address, kid_phone: k.phone });
+const dbSave = k => rpc('kids_upsert', { old_id: k.oldId, kid_name: k.name, kid_zone: k.zone, kid_address: k.address, kid_phone: k.phone, kid_age: k.age, kid_kind: k.kind });
+const dbSetGift = (id, gift) => rpc('kids_set_gift', { kid_id: id, new_gift: gift });
 const zList = () => rpc('zones_list');
 const zSave = (oldName, name, color) => rpc('zones_save', { old_name: oldName, zone_name: name, zone_color: color });
 const zDelete = name => rpc('zones_delete', { zone_name: name });
@@ -347,6 +357,7 @@ async function showScan() {
     <span class="badge ${done ? 'done' : 'pending'}">${done ? 'Entregado' : 'Pendiente'}</span>
     <div class="kname">${esc(k.name)}</div>
     <dl><dt>ID</dt><dd>${esc(k.id)}</dd><dt>Zona</dt><dd>${chip(k.zone)}</dd>
+      ${k.gift ? `<dt>Regalo Nº</dt><dd>${esc(k.gift)}</dd>` : ''}
       ${k.address ? `<dt>Dirección</dt><dd>${esc(k.address)}</dd>` : ''}
       ${k.phone ? `<dt>Teléfono</dt><dd><a href="tel:${esc(k.phone.replace(/[^0-9+]/g, ''))}">${esc(k.phone)}</a></dd>` : ''}</dl>
     ${done
@@ -467,8 +478,8 @@ function visible() {
   const term = norm($('search').value);
   const f = $('filter').value, z = $('zoneFilter').value;
   return kids.filter(k =>
-    (f === 'todos' || k.status === f) && (!z || k.zone === z) &&
-    norm([k.name, k.id, k.zone, k.address, k.phone].join(' ')).includes(term));
+    (f === 'todos' || (f === 'sinregalo' ? !k.gift : k.status === f)) && (!z || k.zone === z) &&
+    norm([k.name, k.id, k.zone, k.address, k.phone, k.gift].join(' ')).includes(term));
 }
 function render() {
   renderZones();
@@ -477,16 +488,17 @@ function render() {
     <tr class="${k.status === 'entregado' ? 'done-row' : ''}">
       <td class="qr" style="border-left:8px solid ${esc(zoneColor(k.zone))}" onclick="showQr('${q(k.id)}')" title="Ampliar">${qrSvg(kidUrl(k.id))}</td>
       <td><code>${esc(k.id)}</code></td>
-      <td><b>${esc(k.name)}</b></td>
+      <td><b>${esc(k.name)}</b>${k.age || k.kind ? `<div class="hint">${esc([k.kind, k.age].filter(Boolean).join(' · '))}</div>` : ''}</td>
       <td>${chip(k.zone)}</td>
       <td>${esc(k.address)}<div class="hint">${esc(k.phone)}</div></td>
       <td><span class="badge ${k.status === 'entregado' ? 'done' : 'pending'}">${k.status === 'entregado' ? 'Entregado' : 'Pendiente'}</span></td>
+      <td><input class="gift-in" data-id="${esc(k.id)}" value="${esc(k.gift)}" placeholder="Nº" enterkeyhint="next" autocomplete="off" aria-label="Número de regalo de ${esc(k.name)}"></td>
       <td class="row-actions">
         <button onclick="toggle('${q(k.id)}')">${k.status === 'entregado' ? 'Deshacer' : '✔ Entregar'}</button>
         <button class="secondary" onclick="edit('${q(k.id)}')">Editar</button>
         <button class="danger" onclick="del('${q(k.id)}')">Borrar</button>
       </td>
-    </tr>`).join('') : `<tr><td colspan="7" class="empty">No hay niños registrados.</td></tr>`;
+    </tr>`).join('') : `<tr><td colspan="8" class="empty">No hay niños registrados.</td></tr>`;
   $('sTotal').textContent = kids.length;
   $('sPend').textContent = kids.filter(k => k.status === 'pendiente').length;
   $('sDone').textContent = kids.filter(k => k.status === 'entregado').length;
@@ -495,6 +507,7 @@ async function reload() {
   try { [kids, zones] = await Promise.all([dbList(), zList()]); $('offline').hidden = true; }
   catch (e) { if (!handleAuth(e)) $('offline').hidden = false; return; }
   if (editing && !kids.some(k => k.id === editing)) { setMode(null); $('form').reset(); }
+  if (document.activeElement?.classList.contains('gift-in')) return;   // no borrar lo que se está escribiendo
   render();
 }
 
@@ -599,6 +612,25 @@ function showQr(id) {
   $('qrDlg').showModal();
 }
 
+/* ---------- Número de regalo (Enter guarda y baja a la siguiente fila) ---------- */
+$('rows').addEventListener('change', async e => {
+  const inp = e.target; if (!inp.classList.contains('gift-in')) return;
+  const k = kids.find(x => x.id === inp.dataset.id), v = inp.value.trim();
+  if (!k || v === (k.gift || '')) return;
+  const dup = v && kids.find(x => x !== k && norm(x.gift || '') === norm(v));
+  inp.classList.remove('ok', 'err');
+  if (dup) { inp.classList.add('err'); alert(`El regalo ${v} ya está asignado a ${dup.name}.`); inp.value = k.gift || ''; return; }
+  try { await dbSetGift(k.id, v); k.gift = v; inp.value = v; inp.classList.add('ok'); }
+  catch (err) { inp.classList.add('err'); if (!handleAuth(err)) alert(err.message); inp.value = k.gift || ''; }
+});
+$('rows').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.classList.contains('gift-in') || e.isComposing) return;
+  e.preventDefault();
+  const all = [...document.querySelectorAll('#rows .gift-in')], next = all[all.indexOf(e.target) + 1];
+  if (next) { next.focus(); next.select(); } else e.target.blur();
+});
+$('rows').addEventListener('focusin', e => { if (e.target.classList.contains('gift-in')) e.target.select(); });
+
 /* ---------- Etiquetas ---------- */
 $('labelsBtn').onclick = () => {
   const list = visible();
@@ -611,6 +643,7 @@ $('labelsBtn').onclick = () => {
         <div class="lname">${esc(k.name)}</div>
         <div class="lid">${esc(k.id)}</div>
         <div class="lzone" style="${zStyle(k.zone)}">${esc(k.zone)}</div>
+        ${k.gift ? `<div class="lgift">🎁 Regalo ${esc(k.gift)}</div>` : ''}
         <div class="laddr">${esc(k.address)}</div>
         <div class="lphone">${k.phone ? '☎ ' + esc(k.phone) : ''}</div>
       </div>
@@ -626,11 +659,136 @@ $('filter').onchange = render;
 $('zoneFilter').onchange = render;
 $('csvBtn').onclick = () => {
   const line = a => a.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
-  const csv = '﻿' + [line(['ID', 'Nombre', 'Zona', 'Dirección', 'Teléfono', 'Estado']), ...kids.map(k => line([k.id, k.name, k.zone, k.address, k.phone, k.status]))].join('\r\n');
+  const csv = '﻿' + [line(['ID', 'Nombre', 'Zona', 'Dirección', 'Teléfono', 'Edad', 'Tipo', 'Regalo', 'Estado']), ...kids.map(k => line([k.id, k.name, k.zone, k.address, k.phone, k.age, k.kind, k.gift, k.status]))].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'lista-de-regalos.csv'; a.click();
 };
+
+/* ---------- Importar Excel (.xlsx) ---------- */
+// Un .xlsx es un ZIP con XML dentro; el navegador lo descomprime sin librerías.
+async function unzip(buf) {
+  const v = new DataView(buf), dec = new TextDecoder();
+  let end = buf.byteLength - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('El archivo no es un Excel .xlsx');
+  const files = {};
+  let p = v.getUint32(end + 16, true);
+  for (let n = v.getUint16(end + 10, true); n > 0; n--) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true);
+    const local = v.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(buf, p + 46, nameLen));
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    files[name] = async () => {
+      const data = new Blob([new Uint8Array(buf, start, size)]);
+      return new Response(method === 8 ? data.stream().pipeThrough(new DecompressionStream('deflate-raw')) : data).text();
+    };
+    p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return files;
+}
+// Devuelve las filas de la primera hoja como listas de texto.
+async function readXlsx(buf) {
+  const files = await unzip(buf);
+  const xml = async path => new DOMParser().parseFromString(await files[path](), 'application/xml');
+  const tags = (node, name) => [...node.getElementsByTagNameNS('*', name)];
+  const text = node => tags(node, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const rid = tags(await xml('xl/workbook.xml'), 'sheet')[0].getAttribute('r:id');
+  let path = tags(await xml('xl/_rels/workbook.xml.rels'), 'Relationship').find(r => r.getAttribute('Id') === rid).getAttribute('Target').replace(/^\//, '');
+  if (!path.startsWith('xl/')) path = 'xl/' + path;
+  const shared = files['xl/sharedStrings.xml'] ? tags(await xml('xl/sharedStrings.xml'), 'si').map(text) : [];
+  return tags(await xml(path), 'row').map(row => {
+    const out = [];
+    for (const c of tags(row, 'c')) {
+      const col = [...c.getAttribute('r').replace(/\d+/g, '')].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute('t'), val = tags(c, 'v')[0]?.textContent ?? '';
+      out[col] = t === 's' ? shared[val] : t === 'inlineStr' ? text(c) : val;
+    }
+    return out;
+  });
+}
+// Compara el Excel con la lista actual. No borra a nadie.
+function planImport(table) {
+  const head = table.findIndex(r => { const h = Array.from(r, c => norm(c ?? '')); return h.includes('nombre') && h.includes('zona'); });
+  if (head < 0) throw new Error('No encuentro las columnas "Nombre" y "Zona" en la primera hoja.');
+  const names = Array.from(table[head], c => norm(c ?? ''));
+  const col = { id: names.indexOf('id'), name: names.indexOf('nombre'), zone: names.indexOf('zona'), address: names.indexOf('direccion'), phone: names.indexOf('telefono'), age: names.indexOf('edad'), kind: names.indexOf('tipo') };
+  const errors = [], rows = [];
+  table.slice(head + 1).forEach((r, i) => {
+    const get = k => col[k] < 0 ? null : String(r[col[k]] ?? '').trim();
+    const row = { id: get('id'), name: get('name'), zone: get('zone'), address: get('address'), phone: get('phone'), age: get('age'), kind: get('kind') };
+    if (!row.name && !row.zone) return;
+    if (!row.name || !row.zone) errors.push(`Fila ${head + i + 2}: falta ${row.name ? 'la zona' : 'el nombre'}`);
+    else rows.push(row);
+  });
+  const free = new Set(kids);
+  const claim = (row, k) => { row.kid = k; free.delete(k); };
+  // 1) por ID; 2) mismo nombre y zona; 3) nombre único (le cambiaron la zona)
+  for (const row of rows.filter(r => r.id)) {
+    const k = kids.find(k => norm(k.id) === norm(row.id));
+    if (k && free.has(k)) claim(row, k);
+    else { row.skip = true; errors.push(`${row.name}: el ID ${row.id} ${k ? 'está repetido' : 'no existe'}`); }
+  }
+  for (const row of rows.filter(r => !r.id)) {
+    const k = [...free].find(k => norm(k.name) === norm(row.name) && norm(k.zone) === norm(row.zone));
+    if (k) claim(row, k);
+  }
+  const loose = rows.filter(r => !r.id && !r.kid);
+  for (const row of loose) {
+    const same = [...free].filter(k => norm(k.name) === norm(row.name));
+    if (same.length === 1 && loose.filter(r => norm(r.name) === norm(row.name)).length === 1) claim(row, same[0]);
+  }
+  const news = [], changes = [];
+  let same = 0;
+  for (const row of rows.filter(r => !r.skip)) {
+    row.zone = zones.find(z => norm(z.name) === norm(row.zone))?.name || row.zone;
+    row.address ??= row.kid?.address || '';
+    row.phone ??= row.kid?.phone || '';
+    row.age ??= row.kid?.age || '';
+    row.kind ??= row.kid?.kind || '';
+    if (!row.kid) news.push(row);
+    else if (['name', 'zone', 'address', 'phone', 'age', 'kind'].some(f => row[f] !== (row.kid[f] || ''))) changes.push(row);
+    else same++;
+  }
+  return { news, changes, same, errors };
+}
+let importing = false;
+async function importFile(file) {
+  if (importing) return;
+  importing = true; $('importBtn').disabled = true;
+  const msg = t => { $('importMsg').textContent = t; };
+  try {
+    msg('Leyendo el archivo…');
+    const table = await readXlsx(await file.arrayBuffer());
+    [kids, zones] = await Promise.all([dbList(), zList()]);
+    const { news, changes, same, errors } = planImport(table);
+    const todo = [...news, ...changes];
+    const problems = errors.length ? `<br><br>No se importarán:<br>${errors.slice(0, 8).map(esc).join('<br>')}${errors.length > 8 ? `<br>…y ${errors.length - 8} más` : ''}` : '';
+    const summary = `<b>${news.length}</b> nuevos · <b>${changes.length}</b> con cambios · <b>${same}</b> sin cambios${problems}`;
+    msg('');
+    if (!await ask({ icon: '📥', title: 'Importar Excel', body: summary, note: 'No se borra a nadie.', yes: todo.length ? 'Importar' : 'Entendido' }) || !todo.length) return;
+    for (const name of new Set(todo.map(r => r.zone))) {
+      if (zones.some(z => norm(z.name) === norm(name))) continue;
+      await createZone(name, norm(name) === 'otras' ? '#7f8c8d' : nextColor());
+    }
+    const failed = [];
+    for (const [i, r] of todo.entries()) {
+      msg(`Importando ${i + 1} de ${todo.length}…`);
+      const zone = zones.find(z => norm(z.name) === norm(r.zone)).name;
+      try { await dbSave({ oldId: r.kid?.id ?? null, name: r.name, zone, address: r.address, phone: r.phone, age: r.age, kind: r.kind }); }
+      catch (e) { if (e.auth) throw e; failed.push(`${r.name} (${e.message})`); }
+    }
+    msg(`✔ Importados ${todo.length - failed.length} de ${todo.length}.` + (failed.length ? ' Fallaron: ' + failed.join(', ') + '. Vuelve a importar el mismo archivo.' : ''));
+  } catch (e) {
+    msg('');
+    if (!handleAuth(e)) alert('No se pudo importar: ' + e.message);
+  } finally {
+    importing = false; $('importBtn').disabled = false;
+    if (code) await reload();
+  }
+}
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
 
 /* ---------- Pegar el enlace (la app instalada no tiene barra de direcciones) ---------- */
 $('pasteForm').addEventListener('submit', async e => {

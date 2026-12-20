@@ -52,6 +52,22 @@ https://TU-SITIO.netlify.app/#k=EL_CODIGO_DE_ACCESO
   (Solo funciona en celulares que ya abrieron el enlace familiar.)
 - También se confirma a mano con **✔ Entregar** en la lista.
 
+## Importar desde Excel
+
+**📥 Importar Excel** lee la primera hoja de un `.xlsx` con las columnas **Nombre** y **Zona**
+(opcionales: Dirección, Teléfono, Edad, Tipo, ID). Las demás columnas se ignoran.
+
+**Antes de importar por primera vez:** ejecuta `supabase/migracion_regalos.sql` en el SQL Editor de Supabase
+(después de `migracion_zonas.sql`). Añade edad, tipo y el número de regalo.
+
+**Asignar el número de regalo:** en la lista, columna **Regalo Nº**: escribe el número y pulsa **Enter**; se guarda
+y baja a la siguiente fila. El filtro **Sin regalo asignado** muestra los que faltan. No deja repetir un número.
+El número sale también en la etiqueta, en la vista del QR y en el CSV.
+
+Antes de guardar muestra cuántos son nuevos y cuántos cambian. Puedes corregir el Excel y volver a importarlo:
+se actualiza a quien ya esté y no se borra a nadie. Si vas a cambiar un **nombre** ya importado, hazlo en la app
+(o pon su ID en una columna **ID**); si no, entrará como persona nueva.
+
 ## Instalar como app
 
 - **Android (Chrome):** botón **📲 Instalar app** (o menú ⋮ → Instalar app / Agregar a la pantalla principal).
