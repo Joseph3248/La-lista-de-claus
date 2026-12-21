@@ -477,7 +477,8 @@ $('zoneList').addEventListener('click', e => {
 function visible() {
   const term = norm($('search').value);
   const f = $('filter').value, z = $('zoneFilter').value;
-  return kids.filter(k =>
+  const byGift = term && kids.some(k => norm(k.gift || '') === term);   // un número exacto de regalo muestra solo ese regalo
+  return kids.filter(k => byGift ? norm(k.gift || '') === term && (!z || k.zone === z) : true).filter(k =>
     (f === 'todos' || (f === 'sinregalo' ? !k.gift : k.status === f)) && (!z || k.zone === z) &&
     norm([k.name, k.id, k.zone, k.address, k.phone, k.gift].join(' ')).includes(term));
 }
