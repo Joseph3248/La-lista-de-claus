@@ -194,6 +194,12 @@
     <form id="form" autocomplete="off" novalidate>
       <label>Nombre del niño *<input id="fname" enterkeyhint="next"></label>
       <label>Zona *<input id="fzone" enterkeyhint="next" placeholder="Número, letras o ↑↓"></label>
+      <label>Edad<input id="fage" enterkeyhint="next" placeholder="Ej: 7 u 8 MESES"></label>
+      <label>Tipo<select id="fkind">
+        <option value="Niño" selected>Niño</option>
+        <option value="Adulto mayor">Adulto mayor</option>
+        <option value="">Sin tipo</option>
+      </select></label>
       <label>Dirección<input id="faddr" enterkeyhint="next"></label>
       <label>Teléfono<input id="fphone" type="tel" enterkeyhint="done"></label>
       <div class="full zchips" id="zoneChips"></div>
@@ -222,6 +228,11 @@
     <div class="toolbar">
       <input id="search" type="search" placeholder="Buscar por nombre, ID, dirección, teléfono o regalo…">
       <select id="zoneFilter"></select>
+      <select id="kindFilter" aria-label="Filtrar por tipo">
+        <option value="">Todas las edades</option>
+        <option value="nino">Niños</option>
+        <option value="adulto mayor">Adultos mayores</option>
+      </select>
       <select id="filter">
         <option value="todos">Todos</option>
         <option value="pendiente">Pendientes</option>
@@ -476,10 +487,10 @@ $('zoneList').addEventListener('click', e => {
 /* ---------- Lista (PC o celular) ---------- */
 function visible() {
   const term = norm($('search').value);
-  const f = $('filter').value, z = $('zoneFilter').value;
+  const f = $('filter').value, z = $('zoneFilter').value, t = $('kindFilter').value;
   const byGift = term && kids.some(k => norm(k.gift || '') === term);   // un número exacto de regalo muestra solo ese regalo
   return kids.filter(k => byGift ? norm(k.gift || '') === term && (!z || k.zone === z) : true).filter(k =>
-    (f === 'todos' || (f === 'sinregalo' ? !k.gift : k.status === f)) && (!z || k.zone === z) &&
+    (f === 'todos' || (f === 'sinregalo' ? !k.gift : k.status === f)) && (!z || k.zone === z) && (!t || norm(k.kind || '') === t) &&
     norm([k.name, k.id, k.zone, k.address, k.phone, k.gift].join(' ')).includes(term));
 }
 function render() {
@@ -515,7 +526,14 @@ async function reload() {
 /* ---------- Formulario por teclado ---------- */
 let editing = null;                        // ID que se está editando
 let saving = Promise.resolve();            // cola: se puede seguir escribiendo mientras guarda
-const FIELDS = ['fname', 'fzone', 'faddr', 'fphone'];
+const FIELDS = ['fname', 'fzone', 'fage', 'fkind', 'faddr', 'fphone'];
+// Un número solo se guarda como en el Excel: "7" → "7 AÑOS"
+const fmtAge = v => /^\d+$/.test(v) ? `${v} ${v === '1' ? 'AÑO' : 'AÑOS'}` : v;
+function setKind(v = '') {                 // conserva también un tipo distinto que venga del Excel
+  const o = [...$('fkind').options].find(o => norm(o.value) === norm(v));
+  if (!o) $('fkind').add(new Option(v, v));
+  $('fkind').value = o ? o.value : v;
+}
 
 function setMode(id) {
   editing = id;
@@ -524,8 +542,9 @@ function setMode(id) {
 }
 function resetForm() {
   const keepZone = editing ? '' : $('fzone').value;   // la zona se repite para el siguiente niño
+  const keepKind = editing ? 'Niño' : $('fkind').value;   // igual que el tipo
   setMode(null); zhi = 0;
-  $('form').reset(); $('fzone').value = keepZone;
+  $('form').reset(); $('fzone').value = keepZone; setKind(keepKind);
   renderChips();
   $('fname').focus();
 }
@@ -533,7 +552,7 @@ async function submitKid() {
   if (!$('fname').value.trim()) { $('fname').focus(); return; }
   if (!await commitZone()) { $('fzone').focus(); return; }
   if (!$('fname').value.trim()) return;                 // ya se envió (doble Enter)
-  const k = { oldId: editing, name: $('fname').value.trim(), zone: $('fzone').value, address: $('faddr').value.trim(), phone: $('fphone').value.trim() };
+  const k = { oldId: editing, name: $('fname').value.trim(), zone: $('fzone').value, address: $('faddr').value.trim(), phone: $('fphone').value.trim(), age: fmtAge($('fage').value.trim()), kind: $('fkind').value };
   resetForm();
   $('saved').textContent = `Guardando ${k.name}…`;
   saving = saving.then(async () => {
@@ -545,7 +564,7 @@ async function submitKid() {
       $('saved').textContent = '';
       if (handleAuth(e)) return;
       if (!$('fname').value) {                          // devuelve los datos al formulario
-        setMode(e.reason === 'no_existe' ? null : k.oldId); $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address; $('fphone').value = k.phone;
+        setMode(e.reason === 'no_existe' ? null : k.oldId); $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address; $('fphone').value = k.phone; $('fage').value = k.age; setKind(k.kind);
       }
       if (e.reason === 'no_existe') {
         await reload();
@@ -579,7 +598,7 @@ $('fzone').addEventListener('focus', () => $('fzone').select());
 $('fzone').addEventListener('blur', () => { const z = pickedZone(); if (z) { $('fzone').value = z.name; renderChips(); } });
 $('zoneChips').addEventListener('click', e => {
   const z = zones[e.target.dataset.z]; if (!z) return;
-  $('fzone').value = z.name; renderChips(); $('faddr').focus();
+  $('fzone').value = z.name; renderChips(); $('fage').focus();
 });
 // Si no hay nada seleccionado, lo que se teclee va directo a Nombre
 document.addEventListener('keydown', e => {
@@ -591,6 +610,7 @@ function edit(id) {
   const k = kids.find(x => x.id === id); if (!k) return;
   setMode(k.id);
   $('fname').value = k.name; $('fzone').value = k.zone; $('faddr').value = k.address || ''; $('fphone').value = k.phone || '';
+  $('fage').value = k.age || ''; setKind(k.kind || '');
   renderChips();
   window.scrollTo({ top: 0, behavior: 'smooth' }); $('fname').focus();
 }
@@ -658,6 +678,7 @@ $('cancelBtn').onclick = () => { $('fzone').value = ''; resetForm(); };
 $('search').oninput = render;
 $('filter').onchange = render;
 $('zoneFilter').onchange = render;
+$('kindFilter').onchange = render;
 $('csvBtn').onclick = () => {
   const line = a => a.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
   const csv = '﻿' + [line(['ID', 'Nombre', 'Zona', 'Dirección', 'Teléfono', 'Edad', 'Tipo', 'Regalo', 'Estado']), ...kids.map(k => line([k.id, k.name, k.zone, k.address, k.phone, k.age, k.kind, k.gift, k.status]))].join('\r\n');

@@ -45,7 +45,7 @@ https://TU-SITIO.netlify.app/#k=EL_CODIGO_DE_ACCESO
 ## 4. Uso
 
 - Crea las zonas y su color en **Zonas y colores**.
-- Registra niños solo con el teclado: nombre → zona (número, letras o ↑↓) → dirección → teléfono; **Enter** avanza y guarda. **Esc** limpia.
+- Registra niños solo con el teclado: nombre → zona (número, letras o ↑↓) → edad → tipo (niño o adulto mayor) → dirección → teléfono; **Enter** avanza y guarda. **Esc** limpia.
 - **🏷️ Imprimir etiquetas**: imprime la lista que estás viendo. Etiqueta de 92 × 50 mm con QR, nombre, ID, zona y color, dirección y teléfono.
   Las etiquetas **no** llevan el código de acceso, pero sí dirección y teléfono: cuídalas.
 - Con la cámara del celular escanea el QR → ficha del niño → **Confirmar entrega** o **Volver a la lista**.
